@@ -319,13 +319,13 @@
       </div>
 
       <!-- ==================================================================== -->
-      <!-- TAB 4: BULK CSV & EXCEL IMPORT -->
+      <!-- TAB 4: BULK CSV & EXCEL ROSTER IMPORT -->
       <!-- ==================================================================== -->
       <div class="tab-pane hidden" id="tab-bulk_import">
         <div class="dashboard-header">
           <div class="dashboard-title">
-            <h2>Bulk Student Registration</h2>
-            <p>Batch create student accounts via CSV or Excel (.xlsx) spreadsheets.</p>
+            <h2>Bulk Student Roster Import</h2>
+            <p>Pre-approve student numbers via CSV or Excel (.xlsx) so students can create their own username and password.</p>
           </div>
           <div>
             <a href="sample_students.csv" download class="btn btn-secondary">
@@ -344,8 +344,8 @@
               <svg class="dropzone-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
-              <h3 style="font-size: 1.15rem; margin-bottom: 0.35rem;">Drag & drop your CSV or Excel file here</h3>
-              <p style="font-size: 0.85rem; color: var(--text-dim);">Supports .csv and .xlsx files. Format: Student Number, Username, Password, Full Name, Academic Year</p>
+              <h3 style="font-size: 1.15rem; margin-bottom: 0.35rem;">Drag &amp; drop your CSV or Excel file here</h3>
+              <p style="font-size: 0.85rem; color: var(--text-dim);">Supports .csv and .xlsx files. Format: Student Number, Full Name, Academic Year</p>
               <input type="file" id="bulk-file-input" accept=".csv, .xlsx, .xls" style="display: none;">
             </div>
 
@@ -356,7 +356,7 @@
                 <div id="bulk-preview-summary" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;"></div>
               </div>
               <button class="btn btn-primary" id="btn-start-bulk-import">
-                Start Account Creation
+                Import Approved Roster
               </button>
             </div>
 
@@ -366,7 +366,7 @@
                 <div class="progress-fill" id="bulk-progress-bar"></div>
               </div>
               <div id="bulk-progress-text" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; text-align: center;">
-                Processing accounts...
+                Importing approved student roster...
               </div>
             </div>
 
@@ -379,11 +379,11 @@
                     <div id="bulk-stat-total" class="mono" style="font-size: 1.4rem; font-weight: 700;">0</div>
                   </div>
                   <div>
-                    <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Created</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Added to Roster</span>
                     <div id="bulk-stat-success" class="mono" style="font-size: 1.4rem; font-weight: 700; color: var(--success);">0</div>
                   </div>
                   <div>
-                    <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Failed</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Skipped / Failed</span>
                     <div id="bulk-stat-failed" class="mono" style="font-size: 1.4rem; font-weight: 700; color: var(--live-red);">0</div>
                   </div>
                 </div>
@@ -401,7 +401,7 @@
         <!-- Pre-import Validation Table -->
         <div id="bulk-preview-container" class="card hidden">
           <div class="card-header">
-            <h3>File Data Preview & Validation Status</h3>
+            <h3>File Data Preview &amp; Validation Status</h3>
           </div>
           <div class="card-body" style="padding: 0;">
             <div class="table-responsive" style="border: none;">
@@ -410,7 +410,6 @@
                   <tr>
                     <th>Row</th>
                     <th>Student Number</th>
-                    <th>Username</th>
                     <th>Full Name</th>
                     <th>Academic Year</th>
                     <th>Format Status</th>

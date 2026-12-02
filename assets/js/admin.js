@@ -522,7 +522,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // ============================================================================
-  // TAB 4: BULK CSV & EXCEL (.XLSX) IMPORT
+  // TAB 4: BULK CSV & EXCEL (.XLSX) ROSTER IMPORT
   // ============================================================================
   let parsedBulkRecords = [];
   let importErrors = [];
@@ -574,7 +574,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       const text = await file.text();
       parseCSVContent(text);
     } else if (ext === "xlsx" || ext === "xls") {
-      // Check if SheetJS is available
       if (window.XLSX) {
         const buffer = await file.arrayBuffer();
         const workbook = window.XLSX.read(buffer, { type: "array" });
@@ -590,27 +589,48 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  function splitCsvLine(line) {
+    const result = [];
+    let current = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === "," && !inQuotes) {
+        result.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+
   function parseCSVContent(csvText) {
-    const lines = csvText.split(/\r\n|\n/).filter((l) => l.trim().length > 0);
+    const cleanText = csvText.replace(/^\uFEFF/, "");
+    const lines = cleanText.split(/\r\n|\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) {
       window.showToast("Uploaded file is empty or missing headers.", "error");
       return;
     }
 
-    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
     const records = [];
-
     for (let i = 1; i < lines.length; i++) {
-      // Split with comma awareness
-      const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
-      if (cols.length < 4) continue;
+      const cols = splitCsvLine(lines[i]);
+      if (cols.length < 2) continue;
 
       records.push({
         studentNumber: cols[0] || "",
-        username: cols[1] || "",
-        password: cols[2] || "",
-        fullName: cols[3] || "",
-        academicYear: cols[4] || "",
+        fullName: cols[1] || "",
+        academicYear: cols[2] || "",
       });
     }
 
@@ -628,11 +648,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       const row = rows[i];
       if (!row || row.length === 0) continue;
       records.push({
-        studentNumber: String(row[0] || "").trim(),
-        username: String(row[1] || "").trim(),
-        password: String(row[2] || "").trim(),
-        fullName: String(row[3] || "").trim(),
-        academicYear: String(row[4] || "").trim(),
+        studentNumber: String(row[0] ?? "").trim(),
+        fullName: String(row[1] ?? "").trim(),
+        academicYear: String(row[2] ?? "").trim(),
       });
     }
 
@@ -642,43 +660,47 @@ document.addEventListener("DOMContentLoaded", async () => {
   function validateAndPreviewBulk(records) {
     parsedBulkRecords = [];
     const seenNumbers = new Set();
-    const seenUsernames = new Set();
 
     records.forEach((rec, idx) => {
       const rowNum = idx + 2;
-      const num = rec.studentNumber.toUpperCase();
-      const user = rec.username.toLowerCase();
+      const num = rec.studentNumber.trim().toUpperCase();
+      const fullName = rec.fullName.trim();
+
+      let yearStr = String(rec.academicYear || "").trim();
+      if (!yearStr && window.isValidStudentNumber(num)) {
+        yearStr = num.split("/")[1] || "";
+      }
+      const parsedYear = parseInt(yearStr, 10);
+
       let status = "VALID";
       let errorReason = "";
 
-      if (!num || !user || !rec.fullName || !rec.academicYear) {
+      if (!num || !fullName || !yearStr) {
         status = "INVALID";
-        errorReason = "Missing required fields";
+        errorReason = "Missing required fields (Student Number, Full Name, or Academic Year)";
       } else if (!window.isValidStudentNumber(num)) {
         status = "INVALID";
         errorReason = "Invalid format (Expected XX/YYYY/NNN)";
+      } else if (isNaN(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
+        status = "INVALID";
+        errorReason = "Academic year must be between 2000 and 2100";
       } else if (seenNumbers.has(num)) {
         status = "DUPLICATE";
         errorReason = "Duplicate student number in file";
-      } else if (seenUsernames.has(user)) {
-        status = "DUPLICATE";
-        errorReason = "Duplicate username in file";
       }
 
-      seenNumbers.add(num);
-      seenUsernames.add(user);
+      if (num) seenNumbers.add(num);
 
       parsedBulkRecords.push({
-        ...rec,
         studentNumber: num,
-        username: user,
+        fullName,
+        academicYear: isNaN(parsedYear) ? yearStr : parsedYear,
         rowNum,
         status,
         errorReason,
       });
     });
 
-    // Render Preview
     previewContainer.classList.remove("hidden");
     const previewSlice = parsedBulkRecords.slice(0, 15);
 
@@ -687,17 +709,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         (r) => `
       <tr>
         <td class="mono">${r.rowNum}</td>
-        <td class="mono" style="font-weight:700;">${r.studentNumber}</td>
-        <td class="mono">${r.username}</td>
+        <td class="mono" style="font-weight:700;">${escapeHtml(r.studentNumber)}</td>
         <td>${escapeHtml(r.fullName)}</td>
-        <td class="mono">${r.academicYear}</td>
+        <td class="mono">${escapeHtml(r.academicYear)}</td>
         <td>
           <span class="badge ${
             r.status === "VALID" ? "badge-active" : r.status === "DUPLICATE" ? "badge-upcoming" : "badge-inactive"
           }">
             ${r.status}
           </span>
-          ${r.errorReason ? `<div style="font-size:0.7rem; color:#F87171; margin-top:2px;">${r.errorReason}</div>` : ""}
+          ${r.errorReason ? `<div style="font-size:0.7rem; color:#F87171; margin-top:2px;">${escapeHtml(r.errorReason)}</div>` : ""}
         </td>
       </tr>
     `
@@ -710,7 +731,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("bulk-preview-summary").textContent = `Found ${parsedBulkRecords.length} records (${validCount} valid, ${invalidCount} invalid/duplicate)`;
   }
 
-  // Execute Bulk Import
+  // Execute Bulk Roster Import directly to public.student_roster (protected by Admin RLS)
   if (startImportBtn) {
     startImportBtn.addEventListener("click", async () => {
       const validRows = parsedBulkRecords.filter((r) => r.status === "VALID");
@@ -722,52 +743,120 @@ document.addEventListener("DOMContentLoaded", async () => {
       startImportBtn.disabled = true;
       progressContainer.classList.remove("hidden");
       progressBar.style.width = "10%";
-      progressText.textContent = "Authenticating and sending batch to secure Edge engine...";
+      progressText.textContent = "Checking existing roster and registered students...";
 
       try {
-        const { data: { session } } = await client.auth.getSession();
-        const token = session?.access_token;
+        const numbers = validRows.map((r) => r.studentNumber);
+        const existingRosterSet = new Set();
+        const existingStudentSet = new Set();
 
-        progressBar.style.width = "40%";
+        const LOOKUP_CHUNK = 200;
+        for (let i = 0; i < numbers.length; i += LOOKUP_CHUNK) {
+          const slice = numbers.slice(i, i + LOOKUP_CHUNK);
 
-        const response = await fetch(window.PADURA_CONFIG.EDGE_BULK_IMPORT_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            students: validRows,
-          }),
-        });
+          const { data: rosterRows, error: rosterCheckErr } = await client
+            .from("student_roster")
+            .select("student_number")
+            .in("student_number", slice);
+          if (rosterCheckErr) throw rosterCheckErr;
+          (rosterRows || []).forEach((r) => existingRosterSet.add(r.student_number));
 
-        progressBar.style.width = "85%";
-        const result = await response.json();
-
-        progressBar.style.width = "100%";
-        progressText.textContent = "Import complete!";
-
-        if (!response.ok || result.error) {
-          throw new Error(result.error || "Edge bulk import failed.");
+          const { data: studentRows, error: studentCheckErr } = await client
+            .from("students")
+            .select("student_number")
+            .in("student_number", slice);
+          if (studentCheckErr) throw studentCheckErr;
+          (studentRows || []).forEach((s) => existingStudentSet.add(s.student_number));
         }
 
-        // Show Results
+        progressBar.style.width = "35%";
+
+        const rowsToInsert = [];
+        const failed = [];
+
+        for (const row of validRows) {
+          if (existingStudentSet.has(row.studentNumber)) {
+            failed.push({
+              studentNumber: row.studentNumber,
+              fullName: row.fullName,
+              academicYear: row.academicYear,
+              reason: "Student already has a registered account.",
+            });
+          } else if (existingRosterSet.has(row.studentNumber)) {
+            failed.push({
+              studentNumber: row.studentNumber,
+              fullName: row.fullName,
+              academicYear: row.academicYear,
+              reason: "Student number already exists in approved roster.",
+            });
+          } else {
+            rowsToInsert.push({
+              student_number: row.studentNumber,
+              full_name: row.fullName,
+              academic_year: row.academicYear,
+            });
+          }
+        }
+
+        let successCount = 0;
+        const INSERT_CHUNK = 100;
+
+        for (let i = 0; i < rowsToInsert.length; i += INSERT_CHUNK) {
+          const chunk = rowsToInsert.slice(i, i + INSERT_CHUNK);
+          progressText.textContent = `Importing ${Math.min(i + chunk.length, rowsToInsert.length)} of ${rowsToInsert.length} approved students...`;
+
+          const { error: insertErr } = await client.from("student_roster").insert(chunk);
+
+          if (insertErr) {
+            for (const item of chunk) {
+              const { error: singleErr } = await client.from("student_roster").insert(item);
+              if (singleErr) {
+                failed.push({
+                  studentNumber: item.student_number,
+                  fullName: item.full_name,
+                  academicYear: item.academic_year,
+                  reason: singleErr.message,
+                });
+              } else {
+                successCount++;
+              }
+            }
+          } else {
+            successCount += chunk.length;
+          }
+
+          const pct = 35 + Math.round(((i + chunk.length) / Math.max(rowsToInsert.length, 1)) * 60);
+          progressBar.style.width = `${pct}%`;
+        }
+
+        await client.from("admin_logs").insert({
+          admin_id: profile.id,
+          action: "BULK_ROSTER_IMPORT",
+          details: {
+            totalRows: validRows.length,
+            successCount,
+            failureCount: failed.length,
+          },
+        });
+
+        progressBar.style.width = "100%";
+        progressText.textContent = "Roster import complete!";
+
         resultsContainer.classList.remove("hidden");
         document.getElementById("bulk-stat-total").textContent = validRows.length;
-        document.getElementById("bulk-stat-success").textContent = result.successCount || 0;
-        document.getElementById("bulk-stat-failed").textContent = result.failedCount || 0;
+        document.getElementById("bulk-stat-success").textContent = successCount;
+        document.getElementById("bulk-stat-failed").textContent = failed.length;
 
-        importErrors = result.failed || [];
+        importErrors = failed;
         const dlErrorBtn = document.getElementById("btn-download-error-report");
         if (dlErrorBtn) {
           dlErrorBtn.style.display = importErrors.length > 0 ? "inline-flex" : "none";
         }
 
-        window.showToast(`Imported ${result.successCount} student accounts successfully!`, "success");
-        await loadStudents();
+        window.showToast(`Added ${successCount} students to the approved registration roster!`, "success");
       } catch (err) {
-        window.showToast(err.message, "error");
-        progressText.textContent = "Error: " + err.message;
+        window.showToast(err.message || "Roster import failed.", "error");
+        progressText.textContent = "Error: " + (err.message || "Roster import failed.");
       } finally {
         startImportBtn.disabled = false;
       }
@@ -779,15 +868,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (downloadErrorBtn) {
     downloadErrorBtn.addEventListener("click", () => {
       if (importErrors.length === 0) return;
-      let csvContent = "Student Number,Username,Failure Reason\n";
+      let csvContent = "Student Number,Full Name,Academic Year,Failure Reason\n";
       importErrors.forEach((e) => {
-        csvContent += `"${e.studentNumber}","${e.username}","${(e.reason || "").replace(/"/g, '""')}"\n`;
+        const cleanReason = String(e.reason || "").replace(/"/g, '""');
+        const cleanName = String(e.fullName || "").replace(/"/g, '""');
+        csvContent += `"${e.studentNumber}","${cleanName}","${e.academicYear}","${cleanReason}"\n`;
       });
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `padura_import_errors_${Date.now()}.csv`;
+      a.download = `padura_roster_errors_${Date.now()}.csv`;
       a.click();
     });
   }
