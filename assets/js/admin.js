@@ -368,30 +368,43 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   // ============================================================================
-  // TAB 3: STUDENT MANAGEMENT
+  // TAB 3: STUDENT MANAGEMENT (REGISTERED + PENDING ROSTER)
   // ============================================================================
   let allStudents = [];
 
   async function loadStudents() {
     try {
-      const { data, error } = await client
-        .from("students")
-        .select(`
-          id,
-          student_number,
-          academic_year,
-          profiles (
-            username,
-            full_name,
-            status,
-            created_at
-          )
-        `)
-        .order("student_number", { ascending: true });
+      const [
+        { data: registeredData, error: regError },
+        { data: pendingRoster, error: rosterError },
+      ] = await Promise.all([
+        client
+          .from("students")
+          .select(`
+            id,
+            student_number,
+            academic_year,
+            profiles (
+              username,
+              full_name,
+              status,
+              created_at
+            )
+          `)
+          .order("student_number", { ascending: true }),
+        client
+          .from("student_roster")
+          .select("student_number, full_name, academic_year, is_registered, created_at")
+          .eq("is_registered", false)
+          .order("student_number", { ascending: true }),
+      ]);
 
-      if (error) throw error;
-      allStudents = (data || []).map((s) => ({
+      if (regError) throw regError;
+      if (rosterError) throw rosterError;
+
+      const registeredList = (registeredData || []).map((s) => ({
         id: s.id,
+        isRegistered: true,
         student_number: s.student_number,
         academic_year: s.academic_year,
         username: s.profiles?.username || "N/A",
@@ -400,7 +413,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         created_at: s.profiles?.created_at,
       }));
 
-      renderStudentsTable(allStudents);
+      const registeredNumbers = new Set(registeredList.map((s) => s.student_number));
+
+      const pendingList = (pendingRoster || [])
+        .filter((r) => !registeredNumbers.has(r.student_number))
+        .map((r) => ({
+          id: null,
+          isRegistered: false,
+          student_number: r.student_number,
+          academic_year: r.academic_year,
+          username: "",
+          full_name: r.full_name,
+          status: "pending",
+          created_at: r.created_at,
+        }));
+
+      allStudents = [...registeredList, ...pendingList].sort((a, b) =>
+        a.student_number.localeCompare(b.student_number)
+      );
+
+      filterStudents();
     } catch (err) {
       window.showToast("Failed to load students: " + err.message, "error");
     }
@@ -416,34 +448,53 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     tbody.innerHTML = list
-      .map(
-        (s) => `
-      <tr>
-        <td class="mono" style="font-weight:700; color:#A78BFA;">${s.student_number}</td>
-        <td><strong>${escapeHtml(s.full_name)}</strong></td>
-        <td class="mono">${escapeHtml(s.username)}</td>
-        <td class="mono">Year ${s.academic_year}</td>
-        <td>
-          <span class="badge ${s.status === "active" ? "badge-active" : "badge-inactive"}">
-            ${s.status.toUpperCase()}
-          </span>
-        </td>
-        <td>
-          <div class="action-btns">
-            <button class="btn btn-sm btn-secondary" onclick="openResetPasswordModal('${s.id}', '${escapeHtml(s.full_name)}')">Reset PW</button>
-            <button class="btn btn-sm ${s.status === "active" ? "btn-danger" : "btn-primary"}" onclick="toggleUserStatus('${s.id}', '${s.status === "active" ? "inactive" : "active"}')">
-              ${s.status === "active" ? "Deactivate" : "Activate"}
-            </button>
-            <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `
-      )
+      .map((s) => {
+        if (!s.isRegistered) {
+          return `
+            <tr>
+              <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
+              <td><strong>${escapeHtml(s.full_name)}</strong></td>
+              <td style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">Awaiting registration</td>
+              <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
+              <td>
+                <span class="badge badge-upcoming">PENDING</span>
+              </td>
+              <td>
+                <div class="action-btns">
+                  <button class="btn btn-sm btn-danger" onclick="deleteRosterStudent('${escapeHtml(s.student_number)}')">Remove</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr>
+            <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
+            <td><strong>${escapeHtml(s.full_name)}</strong></td>
+            <td class="mono">${escapeHtml(s.username)}</td>
+            <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
+            <td>
+              <span class="badge ${s.status === "active" ? "badge-active" : "badge-inactive"}">
+                ${escapeHtml(s.status.toUpperCase())}
+              </span>
+            </td>
+            <td>
+              <div class="action-btns">
+                <button class="btn btn-sm btn-secondary" onclick="openResetPasswordModal('${s.id}', '${escapeHtml(s.full_name)}')">Reset PW</button>
+                <button class="btn btn-sm ${s.status === "active" ? "btn-danger" : "btn-primary"}" onclick="toggleUserStatus('${s.id}', '${s.status === "active" ? "inactive" : "active"}')">
+                  ${s.status === "active" ? "Deactivate" : "Activate"}
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
       .join("");
   }
 
-  // Student Search and Academic Year Filter
+  // Student Search and Filters
   const studentSearchInput = document.getElementById("search-students");
   const studentYearFilter = document.getElementById("filter-student-year");
   const studentStatusFilter = document.getElementById("filter-student-status");
@@ -457,7 +508,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const matchQuery =
         s.student_number.toLowerCase().includes(query) ||
         s.full_name.toLowerCase().includes(query) ||
-        s.username.toLowerCase().includes(query);
+        (s.username || "").toLowerCase().includes(query);
       const matchYear = yearVal === "ALL" || String(s.academic_year) === yearVal;
       const matchStatus = statusVal === "ALL" || s.status === statusVal;
       return matchQuery && matchYear && matchStatus;
@@ -470,56 +521,128 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (studentYearFilter) studentYearFilter.addEventListener("change", filterStudents);
   if (studentStatusFilter) studentStatusFilter.addEventListener("change", filterStudents);
 
-  // Add Individual Student Form
+  // Auto-fill Academic Year from Student Number (XX/YYYY/NNN)
+  const indivNumberInput = document.getElementById("indiv-student-number");
+  const indivYearInput = document.getElementById("indiv-student-year");
+  if (indivNumberInput && indivYearInput) {
+    indivNumberInput.addEventListener("input", () => {
+      const match = indivNumberInput.value.trim().toUpperCase().match(/^[A-Z]{2}\/([0-9]{4})\//);
+      if (match) {
+        indivYearInput.value = match[1];
+      }
+    });
+  }
+
+  // Add Individual Student to Approved Roster
   const individualStudentForm = document.getElementById("individual-student-form");
   if (individualStudentForm) {
     individualStudentForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const studentNumber = document.getElementById("indiv-student-number").value.trim().toUpperCase();
-      const username = document.getElementById("indiv-student-username").value.trim().toLowerCase();
       const fullName = document.getElementById("indiv-student-name").value.trim();
       const academicYear = parseInt(document.getElementById("indiv-student-year").value, 10);
-      const password = document.getElementById("indiv-student-password").value.trim();
+      const submitBtn = document.getElementById("btn-submit-indiv-student");
 
       if (!window.isValidStudentNumber(studentNumber)) {
         window.showToast("Invalid student number format. Expected format: XX/YYYY/NNN (e.g. PS/2023/174)", "error");
         return;
       }
 
+      if (!fullName) {
+        window.showToast("Full name is required.", "error");
+        return;
+      }
+
+      if (isNaN(academicYear) || academicYear < 2000 || academicYear > 2100) {
+        window.showToast("Academic year must be between 2000 and 2100.", "error");
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Adding...";
+      }
+
       try {
-        const { data: { session } } = await client.auth.getSession();
-        const token = session?.access_token;
+        const { data: existingStudent, error: studErr } = await client
+          .from("students")
+          .select("id")
+          .eq("student_number", studentNumber)
+          .maybeSingle();
+        if (studErr) throw studErr;
 
-        const response = await fetch(window.PADURA_CONFIG.EDGE_MANAGE_USER_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            action: "create_student",
-            studentNumber,
-            username,
-            fullName,
-            academicYear,
-            password,
-          }),
-        });
-
-        const resData = await response.json();
-        if (!response.ok || resData.error) {
-          throw new Error(resData.error || "Failed to create student account.");
+        if (existingStudent) {
+          throw new Error("This student already has a registered account.");
         }
 
-        window.showToast("Student account created successfully!", "success");
+        const { data: existingRoster, error: rosErr } = await client
+          .from("student_roster")
+          .select("student_number, is_registered")
+          .eq("student_number", studentNumber)
+          .maybeSingle();
+        if (rosErr) throw rosErr;
+
+        if (existingRoster) {
+          throw new Error(
+            existingRoster.is_registered
+              ? "This student number is already marked as registered in the roster."
+              : "This student number is already in the approved roster."
+          );
+        }
+
+        const { error: insertErr } = await client.from("student_roster").insert({
+          student_number: studentNumber,
+          full_name: fullName,
+          academic_year: academicYear,
+        });
+        if (insertErr) throw insertErr;
+
+        await client.from("admin_logs").insert({
+          admin_id: profile.id,
+          action: "ADD_ROSTER_STUDENT",
+          details: { student_number: studentNumber, full_name: fullName, academic_year: academicYear },
+        });
+
+        window.showToast(`${studentNumber} added to approved roster!`, "success");
         closeModal("modal-individual-student");
         individualStudentForm.reset();
         await loadStudents();
       } catch (err) {
-        window.showToast(err.message, "error");
+        window.showToast(err.message || "Failed to add student to roster.", "error");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Add to Roster";
+        }
       }
     });
   }
+
+  // Remove a pending (unregistered) student from the roster
+  window.deleteRosterStudent = async (studentNumber) => {
+    if (!confirm(`Remove ${studentNumber} from the approved registration roster?`)) return;
+
+    try {
+      const { error } = await client
+        .from("student_roster")
+        .delete()
+        .eq("student_number", studentNumber)
+        .eq("is_registered", false);
+
+      if (error) throw error;
+
+      await client.from("admin_logs").insert({
+        admin_id: profile.id,
+        action: "REMOVE_ROSTER_STUDENT",
+        details: { student_number: studentNumber },
+      });
+
+      window.showToast(`${studentNumber} removed from roster.`, "success");
+      await loadStudents();
+    } catch (err) {
+      window.showToast(err.message || "Failed to remove roster entry.", "error");
+    }
+  };
 
   // ============================================================================
   // TAB 4: BULK CSV & EXCEL (.XLSX) ROSTER IMPORT
@@ -1005,7 +1128,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const matchedStudentIds = [];
       for (const num of rawNumbers) {
-        const found = allStudents.find((s) => s.student_number === num);
+        const found = allStudents.find((s) => s.student_number === num && s.isRegistered && s.id);
         if (found) matchedStudentIds.push(found.id);
       }
 
