@@ -443,36 +443,55 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!tbody) return;
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="padding: 2rem; color:var(--text-dim);">No students found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding: 2rem; color:var(--text-dim);">No students found.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = list
-      .map(
-        (s) => `
-      <tr>
-        <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
-        <td class="mono">${escapeHtml(s.username)}</td>
-        <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
-        <td>
-          <span class="badge ${s.status === "active" ? "badge-active" : "badge-inactive"}">
-            ${escapeHtml(s.status.toUpperCase())}
-          </span>
-        </td>
-        <td>
-          <div class="action-btns">
-            <button class="btn btn-sm btn-secondary" onclick="openResetPasswordModal('${s.id}', '${escapeHtml(s.full_name || s.username)}')">Reset PW</button>
-            <button class="btn btn-sm ${s.status === "active" ? "btn-danger" : "btn-primary"}" onclick="toggleUserStatus('${s.id}', '${s.status === "active" ? "inactive" : "active"}')">
-              ${s.status === "active" ? "Deactivate" : "Activate"}
-            </button>
-            <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `
-      )
+      .map((s) => {
+        if (!s.isRegistered) {
+          return `
+            <tr>
+              <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
+              <td><strong>${escapeHtml(s.full_name)}</strong></td>
+              <td style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">Awaiting registration</td>
+              <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
+              <td>
+                <span class="badge badge-upcoming">PENDING</span>
+              </td>
+              <td>
+                <div class="action-btns">
+                  <button class="btn btn-sm btn-danger" onclick="deleteRosterStudent('${escapeHtml(s.student_number)}')">Remove</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr>
+            <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
+            <td><strong>${escapeHtml(s.full_name)}</strong></td>
+            <td class="mono">${escapeHtml(s.username)}</td>
+            <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
+            <td>
+              <span class="badge ${s.status === "active" ? "badge-active" : "badge-inactive"}">
+                ${escapeHtml(s.status.toUpperCase())}
+              </span>
+            </td>
+            <td>
+              <div class="action-btns">
+                <button class="btn btn-sm btn-secondary" onclick="openResetPasswordModal('${s.id}', '${escapeHtml(s.full_name)}')">Reset PW</button>
+                <button class="btn btn-sm ${s.status === "active" ? "btn-danger" : "btn-primary"}" onclick="toggleUserStatus('${s.id}', '${s.status === "active" ? "inactive" : "active"}')">
+                  ${s.status === "active" ? "Deactivate" : "Activate"}
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
       .join("");
-  }
   }
 
   // Student Search and Filters
@@ -526,6 +545,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (!window.isValidStudentNumber(studentNumber)) {
         window.showToast("Invalid student number format. Expected format: XX/YYYY/NNN (e.g. PS/2023/174)", "error");
+        return;
+      }
+
+      if (!fullName) {
+        window.showToast("Full name is required.", "error");
         return;
       }
 
@@ -724,11 +748,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const records = [];
     for (let i = 1; i < lines.length; i++) {
       const cols = splitCsvLine(lines[i]);
-      if (cols.every((c) => !c)) continue;
+      if (cols.length < 2) continue;
 
       records.push({
         studentNumber: cols[0] || "",
-        academicYear: cols[1] || "",
+        fullName: cols[1] || "",
+        academicYear: cols[2] || "",
       });
     }
 
@@ -744,10 +769,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const records = [];
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
-      if (!row || row.every((cell) => String(cell ?? "").trim() === "")) continue;
+      if (!row || row.length === 0) continue;
       records.push({
         studentNumber: String(row[0] ?? "").trim(),
-        academicYear: String(row[1] ?? "").trim(),
+        fullName: String(row[1] ?? "").trim(),
+        academicYear: String(row[2] ?? "").trim(),
       });
     }
 
@@ -761,22 +787,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     records.forEach((rec, idx) => {
       const rowNum = idx + 2;
       const num = rec.studentNumber.trim().toUpperCase();
-      const yearStr = String(rec.academicYear || "").trim();
-      const isValidYearFormat = /^\d{4}$/.test(yearStr);
-      const parsedYear = isValidYearFormat ? parseInt(yearStr, 10) : NaN;
+      const fullName = rec.fullName.trim();
+
+      let yearStr = String(rec.academicYear || "").trim();
+      if (!yearStr && window.isValidStudentNumber(num)) {
+        yearStr = num.split("/")[1] || "";
+      }
+      const parsedYear = parseInt(yearStr, 10);
 
       let status = "VALID";
       let errorReason = "";
 
-      if (!num || !yearStr) {
+      if (!num || !fullName || !yearStr) {
         status = "INVALID";
-        errorReason = "Missing required fields (Student Number or Academic Year)";
+        errorReason = "Missing required fields (Student Number, Full Name, or Academic Year)";
       } else if (!window.isValidStudentNumber(num)) {
         status = "INVALID";
         errorReason = "Invalid format (Expected XX/YYYY/NNN)";
       } else if (isNaN(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
         status = "INVALID";
-        errorReason = "Academic year must be a 4-digit year (2000–2100)";
+        errorReason = "Academic year must be between 2000 and 2100";
       } else if (seenNumbers.has(num)) {
         status = "DUPLICATE";
         errorReason = "Duplicate student number in file";
@@ -786,6 +816,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       parsedBulkRecords.push({
         studentNumber: num,
+        fullName,
         academicYear: isNaN(parsedYear) ? yearStr : parsedYear,
         rowNum,
         status,
@@ -802,6 +833,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       <tr>
         <td class="mono">${r.rowNum}</td>
         <td class="mono" style="font-weight:700;">${escapeHtml(r.studentNumber)}</td>
+        <td>${escapeHtml(r.fullName)}</td>
         <td class="mono">${escapeHtml(r.academicYear)}</td>
         <td>
           <span class="badge ${
@@ -822,6 +854,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("bulk-preview-summary").textContent = `Found ${parsedBulkRecords.length} records (${validCount} valid, ${invalidCount} invalid/duplicate)`;
   }
 
+  // Execute Bulk Roster Import directly to public.student_roster (protected by Admin RLS)
   if (startImportBtn) {
     startImportBtn.addEventListener("click", async () => {
       const validRows = parsedBulkRecords.filter((r) => r.status === "VALID");
@@ -868,19 +901,21 @@ document.addEventListener("DOMContentLoaded", async () => {
           if (existingStudentSet.has(row.studentNumber)) {
             failed.push({
               studentNumber: row.studentNumber,
+              fullName: row.fullName,
               academicYear: row.academicYear,
               reason: "Student already has a registered account.",
             });
           } else if (existingRosterSet.has(row.studentNumber)) {
             failed.push({
               studentNumber: row.studentNumber,
+              fullName: row.fullName,
               academicYear: row.academicYear,
               reason: "Student number already exists in approved roster.",
             });
           } else {
             rowsToInsert.push({
               student_number: row.studentNumber,
-              full_name: row.studentNumber,
+              full_name: row.fullName,
               academic_year: row.academicYear,
             });
           }
@@ -901,6 +936,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               if (singleErr) {
                 failed.push({
                   studentNumber: item.student_number,
+                  fullName: item.full_name,
                   academicYear: item.academic_year,
                   reason: singleErr.message,
                 });
@@ -941,7 +977,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         window.showToast(`Added ${successCount} students to the approved registration roster!`, "success");
-        await loadStudents();
       } catch (err) {
         window.showToast(err.message || "Roster import failed.", "error");
         progressText.textContent = "Error: " + (err.message || "Roster import failed.");
@@ -951,14 +986,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  // Download Error Report CSV
   const downloadErrorBtn = document.getElementById("btn-download-error-report");
   if (downloadErrorBtn) {
     downloadErrorBtn.addEventListener("click", () => {
       if (importErrors.length === 0) return;
-      let csvContent = "Student Number,Academic Year,Failure Reason\n";
+      let csvContent = "Student Number,Full Name,Academic Year,Failure Reason\n";
       importErrors.forEach((e) => {
         const cleanReason = String(e.reason || "").replace(/"/g, '""');
-        csvContent += `"${e.studentNumber}","${e.academicYear}","${cleanReason}"\n`;
+        const cleanName = String(e.fullName || "").replace(/"/g, '""');
+        csvContent += `"${e.studentNumber}","${cleanName}","${e.academicYear}","${cleanReason}"\n`;
       });
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
