@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PADURA 2026</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/night-theme.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --paper: #0b0f19 !important;
+      --ink: #F8FAFC !important;
+      --red: #FBBF24 !important;
+      --muted: #CBD5E1 !important;
+      --line: rgba(255, 255, 255, .14) !important;
+      --sinhala-font: 'Abhaya Libre', 'Noto Sans Sinhala', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper) !important;
+      color: var(--ink) !important;
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .padura-bg-backdrop,
+    .ambient-glow,
+    .ticker-ribbon {
+      display: none !important;
+    }
+
+    .pl-nav {
+      height: 82px;
+      padding: 0 clamp(22px, 6vw, 92px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line) !important;
+      position: relative;
+      z-index: 2;
+      background: #0b0f19 !important;
+    }
+
+    .pl-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #F8FAFC !important;
+      text-decoration: none;
+    }
+
+    .pl-brand img {
+      height: 44px !important;
+      width: auto !important;
+      max-width: 140px !important;
+      object-fit: contain !important;
+      display: block;
+      filter: none !important;
+    }
+
+    .pl-brand strong {
+      display: block;
+      font: 800 16px Manrope;
+      letter-spacing: .14em;
+      color: #F8FAFC !important;
+    }
+
+    .pl-brand small {
+      display: block;
+      color: var(--muted) !important;
+      font-size: 10px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .pl-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .pl-nav-right span {
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted) !important;
+    }
+
+    .pl-login {
+      background: #111624 !important;
+      color: #F8FAFC !important;
+      border: 1px solid rgba(251, 191, 36, .45) !important;
+      padding: 13px 21px;
+      text-decoration: none;
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    .pl-login:hover {
+      background: var(--red) !important;
+      border-color: var(--red) !important;
+      color: #0b0f19 !important;
+    }
+
+    .pl-main {
+      max-width: 1440px;
+      margin: auto;
+      padding: clamp(26px, 5vw, 72px) clamp(22px, 6vw, 92px) 0;
+    }
+
+    .pl-kicker {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--red) !important;
+    }
+
+    .pl-kicker:before {
+      content: '';
+      width: 34px;
+      height: 2px;
+      background: var(--red) !important;
+    }
+
+    .pl-hero {
+      display: grid;
+      grid-template-columns: 1.02fr .98fr;
+      gap: clamp(28px, 5vw, 76px);
+      align-items: center;
+      padding: 44px 0 60px;
+    }
+
+    .pl-copy {
+      position: relative;
+      z-index: 1;
+    }
+
+    .pl-index {
+      font: 600 11px 'DM Sans';
+      letter-spacing: .18em;
+      color: var(--muted) !important;
+      margin: 0 0 22px;
+    }
+
+    .pl-title {
+      font-family: var(--sinhala-font) !important;
+      font-weight: 700 !important;
+      font-size: clamp(48px, 5.8vw, 78px) !important;
+      line-height: 1.22 !important;
+      letter-spacing: 0 !important;
+      margin: 0 0 24px !important;
+      max-width: 720px;
+      color: #F8FAFC !important;
+    }
+
+    .pl-title em {
+      font-family: var(--sinhala-font) !important;
+      font-style: normal !important;
+      font-weight: 800 !important;
+      color: var(--red) !important;
+      letter-spacing: 0 !important;
+      line-height: 1.12 !important;
+      display: block !important;
+      font-size: 1.2em !important;
+      margin-top: 12px !important;
+    }
+
+    .pl-desc {
+      font-size: 15px;
+      line-height: 1.8;
+      color: #E2E8F0 !important;
+      max-width: 420px;
+      margin: 0 0 32px;
+    }
+
+    .pl-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pl-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      background: var(--red) !important;
+      color: #0b0f19 !important;
+      border-color: var(--red) !important;
+      padding: 17px 22px;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      transition: .2s;
+    }
+
+    .pl-primary:hover {
+      background: #FCD34D !important;
+      color: #0b0f19 !important;
+      transform: translateY(-2px);
+    }
+
+    .pl-primary b {
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    .pl-secondary {
+      color: #F8FAFC !important;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 16px 12px;
+      border-bottom: 1px solid var(--red) !important;
+      transition: .2s;
+    }
+
+    .pl-secondary:hover {
+      color: var(--red) !important;
+    }
+
+    .pl-art-wrap {
+      position: relative;
+      padding: 0 0 28px 28px;
+    }
+
+    .pl-art-wrap:before {
+      content: '2026';
+      position: absolute;
+      left: -16px;
+      top: -35px;
+      font: 800 clamp(65px, 9vw, 130px)/1 Manrope;
+      color: rgba(255, 255, 255, .05) !important;
+      letter-spacing: -.09em;
+      z-index: 0;
+    }
+
+    .pl-art {
+      position: relative;
+      z-index: 1;
+      background: #1b1719;
+      box-shadow: 18px 18px 0 var(--red) !important;
+      overflow: hidden;
+    }
+
+    .pl-art img {
+      width: 100%;
+      height: auto;
+      display: block;
+      aspect-ratio: 1024/512;
+      object-fit: cover;
+      transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .pl-art:hover img {
+      transform: scale(1.035);
+    }
+
+    .pl-art-caption {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      padding: 18px 20px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, .85));
+      color: #fff;
+    }
+
+    .pl-art-caption small {
+      font-size: 9px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      opacity: .9;
+      color: #E2E8F0;
+    }
+
+    .pl-art-caption strong {
+      display: block;
+      font-family: var(--sinhala-font) !important;
+      font-weight: 700;
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: 0;
+      margin-top: 4px;
+    }
+
+    .pl-art-caption .arrow {
+      font-size: 30px;
+      font-weight: 300;
+      color: var(--red) !important;
+    }
+
+    .pl-rule {
+      height: 1px;
+      background: var(--line);
+    }
+
+    .pl-strip {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr;
+      gap: 24px;
+      padding: 24px 0 42px;
+    }
+
+    .pl-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .pl-meta .num {
+      font: 700 11px Manrope;
+      color: var(--red) !important;
+      letter-spacing: .12em;
+    }
+
+    .pl-meta strong {
+      display: block;
+      font-size: 12px;
+      letter-spacing: .02em;
+      color: #F8FAFC !important;
+    }
+
+    .pl-meta small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted) !important;
+      margin-top: 4px;
+    }
+
+    .pl-bottom {
+      background: #111624 !important;
+      color: #f4f0e9;
+      padding: 34px clamp(22px, 6vw, 92px);
+      margin-top: 0;
+      border-top: 1px solid var(--line) !important;
+    }
+
+    .pl-bottom-inner {
+      max-width: 1256px;
+      margin: auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 25px;
+      align-items: center;
+    }
+
+    .pl-bottom strong {
+      font: 800 12px Manrope;
+      letter-spacing: .16em;
+    }
+
+    .pl-bottom p {
+      color: var(--muted) !important;
+      font-size: 11px;
+      margin: 6px 0 0;
+    }
+
+    .pl-bottom a {
+      color: #F8FAFC !important;
+      text-decoration: none;
+      font-size: 10px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--red) !important;
+      padding-bottom: 7px;
+      transition: .2s;
+    }
+
+    .pl-bottom a:hover {
+      color: var(--red) !important;
+    }
+
+    @media (max-width: 800px) {
+      .pl-hero {
+        grid-template-columns: 1fr;
+        gap: 44px;
+        padding-top: 30px;
+      }
+
+      .pl-title {
+        font-size: clamp(36px, 10.5vw, 56px) !important;
+        line-height: 1.25 !important;
+      }
+
+      .pl-title em {
+        font-size: 1.18em !important;
+        margin-top: 10px !important;
+      }
+
+      .pl-art-wrap {
+        margin-left: 12px;
+      }
+
+      .pl-strip {
+        grid-template-columns: 1fr;
+        gap: 17px;
+      }
+
+      .pl-nav-right span {
+        display: none;
+      }
+
+      .pl-bottom-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .pl-nav {
+        height: 70px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<header class="pl-nav"><a class="pl-brand" href="index.html"><img src="assets/images/padura_2026_logo_transparent.png" alt=""><span><strong>PADURA 2026</strong><small>University of Kelaniya · Faculty of Science</small></span></a><div class="pl-nav-right"><span>PADURA 2026 OFFICIAL LIVE STREAMING</span><a class="pl-login" href="login.html">Portal sign in ↗</a></div></header>
+<main class="pl-main">
+  <div class="pl-kicker">58th Batch - Faculty of Science - University of Kelaniya.</div>
+  <section class="pl-hero">
+    <div class="pl-copy"><h1 class="pl-title">ගිම්හානය මතින් වසන්තයක<br>අඬහැරය නගනු වස්<em>පැදුර 2026</em></h1><p class="pl-desc">Join the official PADURA 2026 LIVE broadcast from the Cyber Open Stage, Faculty of Science, University of Kelaniya.</p><div class="pl-actions"><a class="pl-primary" href="login.html">Enter the experience <b>↗</b></a><a class="pl-secondary" href="login.html">Parent access</a></div></div>
+    <div class="pl-art-wrap"><div class="pl-art"><img src="assets/images/padura-banner.jpg" alt="PADURA university event artwork"><div class="pl-art-caption"><div><small>Faculty of Science · University of Kelaniya</small><strong>පැදුර 2026 — නිල සජීවී විකාශය</strong></div><span class="arrow">↗</span></div></div></div>
+  </section>
+  <div class="pl-rule"></div>
+</main>
+<footer class="pl-bottom"><div class="pl-bottom-inner"><div><strong>PADURA 2026 LIVE</strong><p>58th Batch - Faculty of Science - University of Kelaniya</p></div><a href="login.html">Continue to secure portal ↗</a></div></footer>
+</body></html>
