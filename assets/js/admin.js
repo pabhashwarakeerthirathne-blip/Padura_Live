@@ -443,55 +443,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!tbody) return;
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding: 2rem; color:var(--text-dim);">No students found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="padding: 2rem; color:var(--text-dim);">No students found.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = list
-      .map((s) => {
-        if (!s.isRegistered) {
-          return `
-            <tr>
-              <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
-              <td><strong>${escapeHtml(s.full_name)}</strong></td>
-              <td style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">Awaiting registration</td>
-              <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
-              <td>
-                <span class="badge badge-upcoming">PENDING</span>
-              </td>
-              <td>
-                <div class="action-btns">
-                  <button class="btn btn-sm btn-danger" onclick="deleteRosterStudent('${escapeHtml(s.student_number)}')">Remove</button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }
-
-        return `
-          <tr>
-            <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
-            <td><strong>${escapeHtml(s.full_name)}</strong></td>
-            <td class="mono">${escapeHtml(s.username)}</td>
-            <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
-            <td>
-              <span class="badge ${s.status === "active" ? "badge-active" : "badge-inactive"}">
-                ${escapeHtml(s.status.toUpperCase())}
-              </span>
-            </td>
-            <td>
-              <div class="action-btns">
-                <button class="btn btn-sm btn-secondary" onclick="openResetPasswordModal('${s.id}', '${escapeHtml(s.full_name)}')">Reset PW</button>
-                <button class="btn btn-sm ${s.status === "active" ? "btn-danger" : "btn-primary"}" onclick="toggleUserStatus('${s.id}', '${s.status === "active" ? "inactive" : "active"}')">
-                  ${s.status === "active" ? "Deactivate" : "Activate"}
-                </button>
-                <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">Delete</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      })
+      .map(
+        (s) => `
+      <tr>
+        <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
+        <td class="mono">${escapeHtml(s.username)}</td>
+        <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
+        <td>
+          <span class="badge ${s.status === "active" ? "badge-active" : "badge-inactive"}">
+            ${escapeHtml(s.status.toUpperCase())}
+          </span>
+        </td>
+        <td>
+          <div class="action-btns">
+            <button class="btn btn-sm btn-secondary" onclick="openResetPasswordModal('${s.id}', '${escapeHtml(s.full_name || s.username)}')">Reset PW</button>
+            <button class="btn btn-sm ${s.status === "active" ? "btn-danger" : "btn-primary"}" onclick="toggleUserStatus('${s.id}', '${s.status === "active" ? "inactive" : "active"}')">
+              ${s.status === "active" ? "Deactivate" : "Activate"}
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `
+      )
       .join("");
+  }
   }
 
   // Student Search and Filters
@@ -545,11 +526,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (!window.isValidStudentNumber(studentNumber)) {
         window.showToast("Invalid student number format. Expected format: XX/YYYY/NNN (e.g. PS/2023/174)", "error");
-        return;
-      }
-
-      if (!fullName) {
-        window.showToast("Full name is required.", "error");
         return;
       }
 
