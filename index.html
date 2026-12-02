@@ -35,6 +35,14 @@
       -moz-osx-font-smoothing: grayscale;
     }
 
+    @font-face {
+      font-family: 'Nikini';
+      src: url('assets/fonts/TharuDigitalNikini.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
     .padura-bg-backdrop,
     .ambient-glow,
     .ticker-ribbon {
@@ -163,10 +171,10 @@
     }
 
     .pl-title {
-      font-family: var(--sinhala-font) !important;
-      font-weight: 700 !important;
+      font-family: 'Nikini', var(--sinhala-font) !important;
+      font-weight: 400 !important;
       font-size: clamp(48px, 5.8vw, 78px) !important;
-      line-height: 1.22 !important;
+      line-height: 1.28 !important;
       letter-spacing: 0 !important;
       margin: 0 0 24px !important;
       max-width: 720px;
@@ -174,15 +182,22 @@
     }
 
     .pl-title em {
-      font-family: var(--sinhala-font) !important;
+      font-family: 'Nikini', var(--sinhala-font) !important;
       font-style: normal !important;
-      font-weight: 800 !important;
+      font-weight: 400 !important;
       color: var(--red) !important;
       letter-spacing: 0 !important;
-      line-height: 1.12 !important;
+      line-height: 1.15 !important;
       display: block !important;
       font-size: 1.2em !important;
       margin-top: 12px !important;
+    }
+
+    .pl-title .pl-year {
+      font-family: 'Manrope', sans-serif !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em;
+      font-size: 0.85em;
     }
 
     .pl-desc {
@@ -451,7 +466,9 @@
 <main class="pl-main">
   <div class="pl-kicker">58th Batch - Faculty of Science - University of Kelaniya.</div>
   <section class="pl-hero">
-    <div class="pl-copy"><h1 class="pl-title">ගිම්හානය මතින් වසන්තයක<br>අඬහැරය නගනු වස්<em>පැදුර 2026</em></h1><p class="pl-desc">Join the official PADURA 2026 LIVE broadcast from the Cyber Open Stage, Faculty of Science, University of Kelaniya.</p><div class="pl-actions"><a class="pl-primary" href="login.html">Enter the experience <b>↗</b></a><a class="pl-secondary" href="login.html">Parent access</a></div></div>
+    <div class="pl-copy"><h1 class="pl-title" aria-label="ගිම්හානය මතින් වසන්තයක අඬහැරය නගනු වස් පැදුර 2026">
+  .sïydkh u;ska jika;hl<br>w~yerh k.kq jia'''<em>meÿr<span class="pl-year">2026</span></em>
+</h1><p class="pl-desc">Join the official PADURA 2026 LIVE broadcast from the Cyber Open Stage, Faculty of Science, University of Kelaniya.</p><div class="pl-actions"><a class="pl-primary" href="login.html">Enter the experience <b>↗</b></a><a class="pl-secondary" href="login.html">Parent access</a></div></div>
     <div class="pl-art-wrap"><div class="pl-art"><img src="assets/images/padura-banner.jpg" alt="PADURA university event artwork"><div class="pl-art-caption"><div><small>Faculty of Science · University of Kelaniya</small><strong>පැදුර 2026 — නිල සජීවී විකාශය</strong></div><span class="arrow">↗</span></div></div></div>
   </section>
   <div class="pl-rule"></div>
