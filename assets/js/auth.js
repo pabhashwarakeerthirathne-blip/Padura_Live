@@ -28,11 +28,20 @@ const PaduraAuth = {
       throw new Error("Please enter both username and password.");
     }
 
-    // Convert username or student number to synthetic email
+    // Resolve student number or username to the actual Auth email
     let emailToUse = cleanId;
     if (!cleanId.includes("@")) {
-      const sanitized = cleanId.toLowerCase().replace(/[^a-z0-9]/g, "_");
-      emailToUse = `${sanitized}@paduralive.local`;
+      const { data: resolvedEmail, error: resolveErr } = await client.rpc(
+        "resolve_login_email",
+        { p_identifier: cleanId }
+      );
+
+      if (!resolveErr && resolvedEmail) {
+        emailToUse = resolvedEmail;
+      } else {
+        const sanitized = cleanId.toLowerCase().replace(/[^a-z0-9]/g, "_");
+        emailToUse = `${sanitized}@paduralive.local`;
+      }
     }
 
     const { data, error } = await client.auth.signInWithPassword({
