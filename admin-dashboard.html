@@ -303,7 +303,6 @@
                 <thead>
                   <tr>
                     <th>Student Number</th>
-                    <th>Full Name</th>
                     <th>Username</th>
                     <th>Academic Year</th>
                     <th>Status</th>
@@ -325,8 +324,8 @@
       <div class="tab-pane hidden" id="tab-bulk_import">
         <div class="dashboard-header">
           <div class="dashboard-title">
-            <h2>Bulk Student Roster Import</h2>
-            <p>Pre-approve student numbers via CSV or Excel (.xlsx) so students can create their own username and password.</p>
+            <h2>Bulk Student Registration</h2>
+            <p>Pre-approve student numbers via CSV or Excel (.xlsx) spreadsheets.</p>
           </div>
           <div>
             <a href="sample_students.csv" download class="btn btn-secondary">
@@ -338,7 +337,6 @@
           </div>
         </div>
 
-        <!-- Upload Dropzone Card -->
         <div class="card">
           <div class="card-body">
             <div class="dropzone" id="bulk-dropzone">
@@ -346,11 +344,10 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
               <h3 style="font-size: 1.15rem; margin-bottom: 0.35rem;">Drag &amp; drop your CSV or Excel file here</h3>
-              <p style="font-size: 0.85rem; color: var(--text-dim);">Supports .csv and .xlsx files. Format: Student Number, Full Name, Academic Year</p>
+              <p style="font-size: 0.85rem; color: var(--text-dim);">Supports .csv and .xlsx files. Format: Student Number, Academic Year</p>
               <input type="file" id="bulk-file-input" accept=".csv, .xlsx, .xls" style="display: none;">
             </div>
 
-            <!-- File details -->
             <div id="bulk-file-info" class="file-preview-info hidden">
               <div>
                 <strong id="bulk-file-name" style="color: #A78BFA;">filename.csv</strong>
@@ -361,7 +358,6 @@
               </button>
             </div>
 
-            <!-- Progress Bar -->
             <div id="bulk-progress-container" class="progress-container hidden">
               <div class="progress-track">
                 <div class="progress-fill" id="bulk-progress-bar"></div>
@@ -371,7 +367,6 @@
               </div>
             </div>
 
-            <!-- Results Metrics -->
             <div id="bulk-results-container" class="hidden" style="margin-top: 1.5rem; padding: 1.25rem; background: var(--bg-card); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
                 <div style="display: flex; gap: 2rem;">
@@ -399,7 +394,6 @@
           </div>
         </div>
 
-        <!-- Pre-import Validation Table -->
         <div id="bulk-preview-container" class="card hidden">
           <div class="card-header">
             <h3>File Data Preview &amp; Validation Status</h3>
@@ -411,7 +405,6 @@
                   <tr>
                     <th>Row</th>
                     <th>Student Number</th>
-                    <th>Full Name</th>
                     <th>Academic Year</th>
                     <th>Format Status</th>
                   </tr>

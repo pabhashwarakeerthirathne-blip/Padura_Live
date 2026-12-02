@@ -748,12 +748,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const records = [];
     for (let i = 1; i < lines.length; i++) {
       const cols = splitCsvLine(lines[i]);
-      if (cols.length < 2) continue;
+      if (cols.every((c) => !c)) continue;
 
       records.push({
         studentNumber: cols[0] || "",
-        fullName: cols[1] || "",
-        academicYear: cols[2] || "",
+        academicYear: cols[1] || "",
       });
     }
 
@@ -769,11 +768,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const records = [];
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
-      if (!row || row.length === 0) continue;
+      if (!row || row.every((cell) => String(cell ?? "").trim() === "")) continue;
       records.push({
         studentNumber: String(row[0] ?? "").trim(),
-        fullName: String(row[1] ?? "").trim(),
-        academicYear: String(row[2] ?? "").trim(),
+        academicYear: String(row[1] ?? "").trim(),
       });
     }
 
@@ -787,26 +785,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     records.forEach((rec, idx) => {
       const rowNum = idx + 2;
       const num = rec.studentNumber.trim().toUpperCase();
-      const fullName = rec.fullName.trim();
-
-      let yearStr = String(rec.academicYear || "").trim();
-      if (!yearStr && window.isValidStudentNumber(num)) {
-        yearStr = num.split("/")[1] || "";
-      }
-      const parsedYear = parseInt(yearStr, 10);
+      const yearStr = String(rec.academicYear || "").trim();
+      const isValidYearFormat = /^\d{4}$/.test(yearStr);
+      const parsedYear = isValidYearFormat ? parseInt(yearStr, 10) : NaN;
 
       let status = "VALID";
       let errorReason = "";
 
-      if (!num || !fullName || !yearStr) {
+      if (!num || !yearStr) {
         status = "INVALID";
-        errorReason = "Missing required fields (Student Number, Full Name, or Academic Year)";
+        errorReason = "Missing required fields (Student Number or Academic Year)";
       } else if (!window.isValidStudentNumber(num)) {
         status = "INVALID";
         errorReason = "Invalid format (Expected XX/YYYY/NNN)";
       } else if (isNaN(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
         status = "INVALID";
-        errorReason = "Academic year must be between 2000 and 2100";
+        errorReason = "Academic year must be a 4-digit year (2000–2100)";
       } else if (seenNumbers.has(num)) {
         status = "DUPLICATE";
         errorReason = "Duplicate student number in file";
@@ -816,7 +810,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       parsedBulkRecords.push({
         studentNumber: num,
-        fullName,
         academicYear: isNaN(parsedYear) ? yearStr : parsedYear,
         rowNum,
         status,
@@ -833,7 +826,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       <tr>
         <td class="mono">${r.rowNum}</td>
         <td class="mono" style="font-weight:700;">${escapeHtml(r.studentNumber)}</td>
-        <td>${escapeHtml(r.fullName)}</td>
         <td class="mono">${escapeHtml(r.academicYear)}</td>
         <td>
           <span class="badge ${
@@ -854,7 +846,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("bulk-preview-summary").textContent = `Found ${parsedBulkRecords.length} records (${validCount} valid, ${invalidCount} invalid/duplicate)`;
   }
 
-  // Execute Bulk Roster Import directly to public.student_roster (protected by Admin RLS)
   if (startImportBtn) {
     startImportBtn.addEventListener("click", async () => {
       const validRows = parsedBulkRecords.filter((r) => r.status === "VALID");
@@ -901,21 +892,19 @@ document.addEventListener("DOMContentLoaded", async () => {
           if (existingStudentSet.has(row.studentNumber)) {
             failed.push({
               studentNumber: row.studentNumber,
-              fullName: row.fullName,
               academicYear: row.academicYear,
               reason: "Student already has a registered account.",
             });
           } else if (existingRosterSet.has(row.studentNumber)) {
             failed.push({
               studentNumber: row.studentNumber,
-              fullName: row.fullName,
               academicYear: row.academicYear,
               reason: "Student number already exists in approved roster.",
             });
           } else {
             rowsToInsert.push({
               student_number: row.studentNumber,
-              full_name: row.fullName,
+              full_name: row.studentNumber,
               academic_year: row.academicYear,
             });
           }
@@ -936,7 +925,6 @@ document.addEventListener("DOMContentLoaded", async () => {
               if (singleErr) {
                 failed.push({
                   studentNumber: item.student_number,
-                  fullName: item.full_name,
                   academicYear: item.academic_year,
                   reason: singleErr.message,
                 });
@@ -977,6 +965,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         window.showToast(`Added ${successCount} students to the approved registration roster!`, "success");
+        await loadStudents();
       } catch (err) {
         window.showToast(err.message || "Roster import failed.", "error");
         progressText.textContent = "Error: " + (err.message || "Roster import failed.");
@@ -986,16 +975,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // Download Error Report CSV
   const downloadErrorBtn = document.getElementById("btn-download-error-report");
   if (downloadErrorBtn) {
     downloadErrorBtn.addEventListener("click", () => {
       if (importErrors.length === 0) return;
-      let csvContent = "Student Number,Full Name,Academic Year,Failure Reason\n";
+      let csvContent = "Student Number,Academic Year,Failure Reason\n";
       importErrors.forEach((e) => {
         const cleanReason = String(e.reason || "").replace(/"/g, '""');
-        const cleanName = String(e.fullName || "").replace(/"/g, '""');
-        csvContent += `"${e.studentNumber}","${cleanName}","${e.academicYear}","${cleanReason}"\n`;
+        csvContent += `"${e.studentNumber}","${e.academicYear}","${cleanReason}"\n`;
       });
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
