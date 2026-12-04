@@ -471,7 +471,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         return `
           <tr>
             <td class="mono" style="font-weight:700; color:#A78BFA;">${escapeHtml(s.student_number)}</td>
-            <td><strong>${escapeHtml(s.full_name)}</strong></td>
+            <td>${
+              s.full_name
+                ? `<strong>${escapeHtml(s.full_name)}</strong>`
+                : '<span style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">Awaiting registration</span>'
+            }</td>
             <td class="mono">${escapeHtml(s.username)}</td>
             <td class="mono">Year ${escapeHtml(s.academic_year)}</td>
             <td>
@@ -833,7 +837,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       <tr>
         <td class="mono">${r.rowNum}</td>
         <td class="mono" style="font-weight:700;">${escapeHtml(r.studentNumber)}</td>
-        <td>${escapeHtml(r.fullName)}</td>
+        <td style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">Awaiting registration</td>
         <td class="mono">${escapeHtml(r.academicYear)}</td>
         <td>
           <span class="badge ${
