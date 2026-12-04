@@ -18,7 +18,7 @@ Built with **100% Free-Tier Technologies**: **Cloudflare Pages**, **Supabase (Po
 - **Error Handling:** Graceful offline banners, scheduled upcoming countdowns, stream concluded messages, and embedding restriction diagnostics.
 
 ### 2. Multi-Role User Account System
-- **Student Accounts:** Validated student registration number format (`XX/YYYY/NNN` e.g., `PS/2023/174`, `SC/2024/021`), academic year, and active/inactive status.
+- **Student Accounts:** Validated student registration number format (`XX/YYYY/NNN` e.g., `PS/2023/XXX`, `SC/2024/XXX`), academic year, and active/inactive status.
 - **Parent Accounts:** Linked to one or multiple students; dynamically switches access based on linked children.
 - **Administrator Accounts:** Full platform management suite. No public self-registration.
 
